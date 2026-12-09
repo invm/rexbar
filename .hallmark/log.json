@@ -1,0 +1,20 @@
+[
+ {
+  "shape": "app screen",
+  "theme": "lumen",
+  "axes": "dark/roman-serif/warm",
+  "signature": "touch bar strip at real proportions",
+  "prompt": "Touch Bar layout for Rex status",
+  "sections": [
+   "bar",
+   "state",
+   "log"
+  ],
+  "waived": [
+   "7b",
+   "22"
+  ],
+  "date": "2026-12-09",
+  "mode": "build"
+ }
+]
