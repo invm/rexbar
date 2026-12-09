@@ -114,3 +114,7 @@ REXBAR_REX=/path/to/rex open rexbar/build/RexBar.app
 ## Uninstall
 
 Quit RexBar from the menu bar and delete `rexbar/build/RexBar.app`. RexBar stores one setting, which you can remove with `defaults delete dev.touchbar.rexbar`.
+
+## License
+
+Public domain, under the [Unlicense](LICENSE). Do anything you want with it.
