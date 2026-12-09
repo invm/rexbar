@@ -95,6 +95,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate, NS
         let p = Process()
         p.executableURL = URL(fileURLWithPath: Rex.bin)
         p.arguments = ["events", "--all", "--json"]
+        p.environment = Rex.env
         let out = Pipe()
         p.standardOutput = out
         p.standardError = FileHandle.nullDevice

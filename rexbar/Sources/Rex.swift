@@ -85,11 +85,15 @@ enum Rex {
         return candidates.first { FileManager.default.isExecutableFile(atPath: $0) } ?? "/usr/local/bin/rex"
     }()
 
+    // REX_BLOCK and friends from a launching Rex pane make every call fail once that pane closes
+    static let env = ProcessInfo.processInfo.environment.filter { !$0.key.hasPrefix("REX_") || $0.key == "REX_SERVER" }
+
     @discardableResult
     static func run(_ args: [String]) -> Data? {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: bin)
         p.arguments = args
+        p.environment = env
         let out = Pipe()
         p.standardOutput = out
         p.standardError = FileHandle.nullDevice
