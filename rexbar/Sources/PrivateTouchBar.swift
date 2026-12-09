@@ -1,7 +1,7 @@
 import AppKit
 
-// Private DFRFoundation and NSTouchBar calls, the same ones MTMR and Pock use.
-// They let a background app keep its bar on screen over every app. Any macOS update can remove them.
+// Private DFRFoundation and NSTouchBar calls that keep a background app's bar on screen over every app.
+// Not public API: any macOS update can remove them.
 enum PrivateTouchBar {
     private static let dfr = dlopen("/System/Library/PrivateFrameworks/DFRFoundation.framework/DFRFoundation", RTLD_NOW)
 
@@ -36,8 +36,4 @@ enum PrivateTouchBar {
         }
     }
 
-    static func minimize(_ bar: NSTouchBar) {
-        let sel = NSSelectorFromString("minimizeSystemModalTouchBar:")
-        if NSTouchBar.responds(to: sel) { _ = (NSTouchBar.self as AnyObject).perform(sel, with: bar) }
-    }
 }

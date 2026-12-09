@@ -12,8 +12,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate, NS
     var snap = Snapshot()
     var currentSession: String?
     var signatures: [String: String] = [:]
-    var cycle = 0
     var polling = false
+    var pollAgain = false
     var rexIcon: NSImage?
 
     static func currentRexIcon(pid: pid_t) -> NSImage? {
@@ -26,19 +26,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate, NS
         return app?.icon
     }
 
-    var variant: String {
-        get { UserDefaults.standard.string(forKey: "variant") ?? "A" }
-        set { UserDefaults.standard.set(newValue, forKey: "variant"); render(); rebuildMenu() }
-    }
-
     var hideControlStrip: Bool {
         get { UserDefaults.standard.bool(forKey: "hideControlStrip") }
         set { UserDefaults.standard.set(newValue, forKey: "hideControlStrip"); present() }
     }
 
     func applicationDidFinishLaunching(_ note: Notification) {
-        if let v = ProcessInfo.processInfo.environment["REXBAR_VARIANT"] { UserDefaults.standard.set(v, forKey: "variant") }
-
         stack.orientation = .horizontal
         stack.spacing = 6
         stack.alignment = .centerY
@@ -66,6 +59,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate, NS
         render()
         present()
         poll()
+        watchEvents()
     }
 
     func touchBar(_ touchBar: NSTouchBar, makeItemForIdentifier id: NSTouchBarItem.Identifier) -> NSTouchBarItem? {
@@ -82,17 +76,44 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate, NS
         PrivateTouchBar.present(bar, hideControlStrip: hideControlStrip, tray: trayID)
     }
 
-    // ponytail: polls one rex do script per second; switch to rex.on("terminal.program_status_changed") streaming if the lag bothers you
     func poll() {
-        guard !polling else { return }
+        guard !polling else { pollAgain = true; return }
         polling = true
         DispatchQueue.global().async {
             let s = Rex.snapshot()
             DispatchQueue.main.async {
                 self.polling = false
                 if let s { self.update(s) }
+                if self.pollAgain { self.pollAgain = false; self.poll() }
             }
         }
+    }
+
+    func watchEvents() {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: Rex.bin)
+        p.arguments = ["events", "--all", "--json"]
+        let out = Pipe()
+        p.standardOutput = out
+        p.standardError = FileHandle.nullDevice
+        out.fileHandleForReading.readabilityHandler = { [weak self] h in
+            let lines = String(decoding: h.availableData, as: UTF8.self).split(separator: "\n")
+            guard lines.contains(where: Self.matters) else { return }
+            DispatchQueue.main.async { self?.poll() }
+        }
+        p.terminationHandler = { [weak self] _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { self?.watchEvents() }
+        }
+        try? p.run()
+    }
+
+    static func matters(_ line: Substring) -> Bool {
+        guard let e = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any] else { return true }
+        let inner = (e["payload"] as? [String: Any])?["event"] as? [String: Any]
+        let type = inner?["type"] as? String ?? e["type"] as? String ?? ""
+        if type.hasPrefix("client_") { return false }
+        if type == "block_event", (inner?["payload"] as? [String: Any])?["name"] as? String == "size_changed" { return false }
+        return true
     }
 
     // ponytail: Rex exposes no "session the app is showing", so the session whose focus changed last counts as current
@@ -113,7 +134,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate, NS
             trayButton.imagePosition = .imageOnly
             statusItem.button?.image = rexIcon.map { i in let c = i.copy() as! NSImage; c.size = NSSize(width: 18, height: 18); return c }
             statusItem.button?.imagePosition = .imageLeading
-            snap = s
             render()
         }
         guard s != snap else { return }
@@ -121,16 +141,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate, NS
         render()
     }
 
-    var current: Session? { snap.sessions.first { $0.id == currentSession } }
-
     func render() {
-        let views: [NSView]
-        switch variant {
-        case "B": views = sessionRail()
-        case "C": views = focusAndAct()
-        default: views = needsYouFirst()
-        }
-        stack.setViews(views, in: .leading)    }
+        stack.setViews(barViews(), in: .leading)
+    }
 
     func jump(_ t: Tab) {
         currentSession = t.sessionID
@@ -150,21 +163,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate, NS
         if let pid = snap.clientPID { NSRunningApplication(processIdentifier: pid)?.activate() }
     }
 
-    func sendKey(_ t: Tab, _ key: String) {
-        guard let b = t.block ?? t.focusedBlock else { return }
-        Rex.background([["send-key", "-s", t.sessionID, "-b", b, key]]) { self.poll() }
-    }
-
     func rebuildMenu() {
         let menu = NSMenu()
-        for (key, name) in [("A", "A: needs you first"), ("B", "B: session rail"), ("C", "C: focus and act")] {
-            let item = NSMenuItem(title: name, action: #selector(pickVariant(_:)), keyEquivalent: key.lowercased())
-            item.representedObject = key
-            item.state = variant == key ? .on : .off
-            item.target = self
-            menu.addItem(item)
-        }
-        menu.addItem(.separator())
         let strip = NSMenuItem(title: "Hide Control Strip", action: #selector(toggleStrip), keyEquivalent: "")
         strip.state = hideControlStrip ? .on : .off
         strip.target = self
@@ -177,6 +177,5 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate, NS
         statusItem.menu = menu
     }
 
-    @objc func pickVariant(_ sender: NSMenuItem) { variant = sender.representedObject as? String ?? "A" }
     @objc func toggleStrip() { hideControlStrip.toggle(); rebuildMenu() }
 }

@@ -16,36 +16,11 @@ enum State: Int {
 
 struct Tab: Equatable {
     let sessionID: String
-    let sessionLabel: String
     let windowID: String
     let label: String
     let focusedBlock: String?
     let state: State
-    let kind: String?
-    let msg: String?
-    let app: String?
-    let progress: Int?
     let block: String?
-
-    var path: String { "\(sessionLabel.lowercased())/\(label)" }
-
-    var verb: String {
-        switch state {
-        case .blocked:
-            switch kind {
-            case "permission": return "needs approval"
-            case "question": return "asks a question"
-            case "auth": return "needs sign-in"
-            default: return "needs you"
-            }
-        case .working: return progress.map { "working \($0)%" } ?? "working"
-        case .done: return "done"
-        case .error: return "failed"
-        case .idle: return "idle"
-        }
-    }
-
-    var line: String { msg.flatMap { $0.isEmpty ? nil : $0 } ?? verb }
 }
 
 struct Session: Equatable {
@@ -55,21 +30,12 @@ struct Session: Equatable {
     let tabs: [Tab]
 
     var activeTab: Tab? { tabs.first { $0.windowID == activeWindow } ?? tabs.first }
-    var mostUrgent: Tab? { tabs.min { $0.state.rawValue < $1.state.rawValue } }
 }
 
 struct Snapshot: Equatable {
     var sessions: [Session] = []
     var clientID: String?
     var clientPID: Int32?
-
-    var tabs: [Tab] { sessions.flatMap(\.tabs) }
-
-    var byUrgency: [Tab] {
-        tabs.enumerated()
-            .sorted { ($0.element.state.rawValue, $0.offset) < ($1.element.state.rawValue, $1.offset) }
-            .map(\.element)
-    }
 
     init() {}
 
@@ -96,15 +62,11 @@ struct Snapshot: Equatable {
                 var label = w["label"] as? String ?? ""
                 if label.isEmpty || label.hasPrefix("Window ") { label = Self.name(title: w["title"] as? String) ?? app ?? "tab \(i + 1)" }
                 tabs.append(Tab(
-                    sessionID: sid, sessionLabel: slabel,
+                    sessionID: sid,
                     windowID: w["window_id"] as? String ?? "",
                     label: label,
                     focusedBlock: w["focused_block_id"] as? String,
                     state: State(top?["state"] as? String),
-                    kind: top?["kind"] as? String,
-                    msg: top?["msg"] as? String,
-                    app: app,
-                    progress: (top?["progress"] as? NSNumber)?.intValue,
                     block: top?["block_id"] as? String))
             }
             sessions.append(Session(id: sid, label: slabel, activeWindow: s["active_window_id"] as? String, tabs: tabs))
