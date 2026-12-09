@@ -37,7 +37,7 @@ States come from programs that report their status to Rex (OSC 7501), such as co
 
 ## Install
 
-Download `RexBar.zip` from the Releases page, unzip it and move `RexBar.app` to Applications. RexBar is not notarized, so macOS blocks it the first time. Clear the block once:
+Download `RexBar.zip` from [Releases](https://github.com/invm/rexbar/releases/latest), unzip it and move `RexBar.app` to Applications. RexBar is not notarized, so macOS blocks it the first time. Clear the block once:
 
 ```sh
 xattr -dr com.apple.quarantine /Applications/RexBar.app
@@ -48,7 +48,7 @@ Or open it, then click Open Anyway in System Settings, Privacy & Security.
 ### Build from source
 
 ```sh
-git clone <this repo> rexbar
+git clone https://github.com/invm/rexbar.git
 cd rexbar
 ./rexbar/build.sh
 open rexbar/build/RexBar.app
