@@ -37,6 +37,16 @@ States come from programs that report their status to Rex (OSC 7501), such as co
 
 ## Install
 
+Download `RexBar.zip` from the Releases page, unzip it and move `RexBar.app` to Applications. RexBar is not notarized, so macOS blocks it the first time. Clear the block once:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/RexBar.app
+```
+
+Or open it, then click Open Anyway in System Settings, Privacy & Security.
+
+### Build from source
+
 ```sh
 git clone <this repo> rexbar
 cd rexbar
@@ -46,7 +56,7 @@ open rexbar/build/RexBar.app
 
 Then, in System Settings, Keyboard, Touch Bar Settings, set **Touch Bar shows** to **App Controls**. In Expanded Control Strip mode macOS hides every app's bar, RexBar included.
 
-To start RexBar at login, add `rexbar/build/RexBar.app` in System Settings, General, Login Items.
+To start RexBar at login, add `RexBar.app` in System Settings, General, Login Items.
 
 ## Use
 
