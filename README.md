@@ -25,6 +25,7 @@ Each tab key carries the state its program reports:
 | Green check | Done |
 | Red octagon | Failed |
 | Dash | Idle |
+| Blue dot | Finished while you were on another tab; clears when you open it |
 
 States come from programs that report their status to Rex (OSC 7501), such as coding agents. Tabs without one show as idle.
 

@@ -9,6 +9,7 @@ enum Palette {
     static let live = NSColor(srgbRed: 0.44, green: 0.83, blue: 0.60, alpha: 1)
     static let ink = NSColor(srgbRed: 0.96, green: 0.95, blue: 0.97, alpha: 1)
     static let muted = NSColor(srgbRed: 0.64, green: 0.62, blue: 0.69, alpha: 1)
+    static let unread = NSColor(srgbRed: 0.36, green: 0.63, blue: 1.0, alpha: 1)
 
     static func color(_ s: State) -> NSColor {
         switch s {
@@ -26,9 +27,12 @@ final class Key: NSButton {
     @objc func fire() { handler() }
 
     var spinner: NSView?
+    var unread = false { didSet { needsLayout = true } }
+    var dot: NSView?
 
     override func layout() {
         super.layout()
+        layoutDot()
         guard image === spinSlot, let cell = cell else { return }
         let v = spinner ?? {
             let v = NSView()
@@ -59,6 +63,23 @@ final class Key: NSButton {
             spin.isRemovedOnCompletion = false
             l.add(spin, forKey: "spin")
         }
+    }
+}
+
+extension Key {
+    func layoutDot() {
+        guard unread, let cell = cell else { dot?.removeFromSuperview(); dot = nil; return }
+        let v = dot ?? {
+            let v = NSView()
+            v.wantsLayer = true
+            v.layer?.backgroundColor = Palette.unread.cgColor
+            v.layer?.cornerRadius = 3.5
+            addSubview(v)
+            dot = v
+            return v
+        }()
+        let r = cell.imageRect(forBounds: bounds)
+        v.frame = NSRect(x: r.maxX - 3.5, y: (isFlipped ? r.minY : r.maxY) - 3.5, width: 7, height: 7)
     }
 }
 
@@ -132,7 +153,9 @@ extension AppDelegate {
                 let isActive = t.windowID == s.activeWindow
                 let bezel = t.state == .blocked ? Palette.brass : (isActive ? Palette.keyLit : Palette.key)
                 let ink = t.state == .blocked ? Palette.brassInk : Palette.ink
-                views.append(key(text([(String(t.label.prefix(5)).trimmingCharacters(in: .whitespaces), ink, false)]), image: symbol(t.state, on: bezel), bezel: bezel, maxWidth: 160) { [weak self] in self?.jump(t) })
+                let k = key(text([(String(t.label.prefix(5)).trimmingCharacters(in: .whitespaces), ink, false)]), image: symbol(t.state, on: bezel), bezel: bezel, maxWidth: 160) { [weak self] in self?.jump(t) }
+                k.unread = unread.contains(t.windowID)
+                views.append(k)
             }
         }
         views.append(label(NSAttributedString()))

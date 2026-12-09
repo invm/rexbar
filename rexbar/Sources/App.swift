@@ -12,6 +12,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate, NS
     var snap = Snapshot()
     var currentSession: String?
     var signatures: [String: String] = [:]
+    var unread: Set<String> = []
+    var lastState: [String: State] = [:]
     var polling = false
     var pollAgain = false
     var rexIcon: NSImage?
@@ -136,9 +138,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate, NS
             statusItem.button?.imagePosition = .imageLeading
             render()
         }
-        guard s != snap else { return }
+        let wasUnread = unread
+        markUnread(s)
+        guard s != snap || unread != wasUnread else { return }
         snap = s
         render()
+    }
+
+    // ponytail: Rex keeps its own unread flag in the app with no API to read it, so this approximates it: finished while not the active tab, cleared on view
+    func markUnread(_ s: Snapshot) {
+        var seen: [String: State] = [:]
+        for session in s.sessions {
+            for t in session.tabs {
+                seen[t.windowID] = t.state
+                let finished = t.state == .done || t.state == .error
+                if finished, let old = lastState[t.windowID], old != t.state, t.windowID != session.activeWindow { unread.insert(t.windowID) }
+                if t.windowID == session.activeWindow { unread.remove(t.windowID) }
+            }
+        }
+        lastState = seen
+        unread.formIntersection(seen.keys)
     }
 
     func render() {
