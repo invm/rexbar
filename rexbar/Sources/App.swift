@@ -101,13 +101,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate, NS
         p.standardError = FileHandle.nullDevice
         out.fileHandleForReading.readabilityHandler = { [weak self] h in
             let lines = String(decoding: h.availableData, as: UTF8.self).split(separator: "\n")
-            guard lines.contains(where: Self.matters) else { return }
-            DispatchQueue.main.async { self?.poll() }
+            let shown = lines.compactMap(Self.shownSession).last
+            guard shown != nil || lines.contains(where: Self.matters) else { return }
+            DispatchQueue.main.async {
+                guard let self else { return }
+                if let shown, shown.owner == self.snap.clientID, shown.session != self.currentSession {
+                    self.currentSession = shown.session
+                    self.render()
+                }
+                self.poll()
+            }
         }
         p.terminationHandler = { [weak self] _ in
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) { self?.watchEvents() }
         }
         try? p.run()
+    }
+
+    // The app re-sends its terminal size for the session it starts showing, the only server-side trace of a session switch
+    static func shownSession(_ line: Substring) -> (session: String, owner: String)? {
+        guard let e = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any],
+              let outer = e["payload"] as? [String: Any], let session = outer["session_id"] as? String,
+              let block = (outer["event"] as? [String: Any])?["payload"] as? [String: Any],
+              block["name"] as? String == "size_changed",
+              let owner = (block["payload"] as? [String: Any])?["owner"] as? String else { return nil }
+        return (session, owner)
     }
 
     static func matters(_ line: Substring) -> Bool {
@@ -119,7 +137,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate, NS
         return true
     }
 
-    // ponytail: Rex exposes no "session the app is showing", so the session whose focus changed last counts as current
+    // ponytail: between switches, the session whose focus changed last counts as current
     func update(_ s: Snapshot) {
         for session in s.sessions {
             let sig = (session.activeWindow ?? "") + session.tabs.map { $0.focusedBlock ?? "" }.joined()
