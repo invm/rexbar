@@ -14,7 +14,7 @@ RexBar is an unofficial companion app. It is not made by or affiliated with Supe
 | --- | --- | --- |
 | Rex icon | Your Rex app icon, in the esc slot | Bring Rex to the front |
 | Session chip | The session you are in | Open Rex's session switcher |
-| Tab keys | One per tab in the current session, named by its first 5 characters; the tab you are on is lit | Jump to that tab |
+| Tab keys | One per tab in the current session, named by its first 10 characters; the tab you are on is lit | Jump to that tab |
 
 Each tab key carries the state its program reports:
 

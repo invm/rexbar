@@ -153,7 +153,7 @@ extension AppDelegate {
                 let isActive = t.windowID == s.activeWindow
                 let bezel = t.state == .blocked ? Palette.brass : (isActive ? Palette.keyLit : Palette.key)
                 let ink = t.state == .blocked ? Palette.brassInk : Palette.ink
-                let k = key(text([(String(t.label.prefix(5)).trimmingCharacters(in: .whitespaces), ink, false)]), image: symbol(t.state, on: bezel), bezel: bezel, maxWidth: 160) { [weak self] in self?.jump(t) }
+                let k = key(text([(String(t.label.prefix(10)).trimmingCharacters(in: .whitespaces), ink, false)]), image: symbol(t.state, on: bezel), bezel: bezel, maxWidth: 160) { [weak self] in self?.jump(t) }
                 k.unread = unread.contains(t.windowID)
                 views.append(k)
             }
